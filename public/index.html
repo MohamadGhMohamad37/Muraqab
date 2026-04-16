@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Remote Sync Dashboard</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --panel: #111a33;
+        --text: #e7eeff;
+        --muted: rgba(231, 238, 255, 0.7);
+        --ok: #2ee59d;
+        --warn: #ffcc66;
+        --err: #ff5c7a;
+        --line: rgba(38, 51, 95, 0.9);
+        --focus: rgba(90, 168, 255, 0.55);
+        --shadow: 0 10px 34px rgba(0, 0, 0, 0.28);
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        background: linear-gradient(180deg, #070a14 0%, var(--bg) 60%);
+        color: var(--text);
+      }
+      .wrap {
+        max-width: 1180px;
+        margin: 0 auto;
+        padding: 18px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 14px;
+      }
+      .card {
+        background: rgba(17, 26, 51, 0.82);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(8px);
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .title {
+        font-weight: 800;
+        letter-spacing: 0.2px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+      .brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        border: 1px solid rgba(38, 51, 95, 0.8);
+        background: rgba(10, 14, 28, 0.55);
+        object-fit: cover;
+        flex: 0 0 auto;
+      }
+      .brand .meta {
+        min-width: 0;
+      }
+      .brand .name {
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: 0.2px;
+        line-height: 1.1;
+      }
+      .brand .sub {
+        font-size: 12px;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .badge {
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 12px;
+        border: 1px solid var(--line);
+        background: rgba(10, 14, 28, 0.55);
+      }
+      .badge.ok {
+        border-color: rgba(46, 229, 157, 0.35);
+        color: var(--ok);
+      }
+      .badge.warn {
+        border-color: rgba(255, 204, 102, 0.35);
+        color: var(--warn);
+      }
+      .badge.err {
+        border-color: rgba(255, 92, 122, 0.35);
+        color: var(--err);
+      }
+      .progress {
+        height: 10px;
+        background: rgba(10, 14, 28, 0.6);
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .progress > div {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #2ee59d, #5aa8ff);
+        transition: width 120ms linear;
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-top: 12px;
+      }
+      .kpi {
+        background: rgba(10, 14, 28, 0.45);
+        border: 1px solid rgba(38, 51, 95, 0.75);
+        border-radius: 12px;
+        padding: 10px;
+      }
+      .kpi .v {
+        font-size: clamp(18px, 2.2vw, 24px);
+        font-weight: 900;
+      }
+      .kpi .l {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      button {
+        cursor: pointer;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: rgba(10, 14, 28, 0.65);
+        color: var(--text);
+        padding: 10px 12px;
+        font-weight: 800;
+      }
+      button:hover {
+        border-color: rgba(90, 168, 255, 0.6);
+      }
+      button:focus-visible,
+      input:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .btnPrimary {
+        border-color: rgba(90, 168, 255, 0.65);
+        background: rgba(90, 168, 255, 0.12);
+      }
+      .btnDanger {
+        border-color: rgba(255, 92, 122, 0.55);
+        background: rgba(255, 92, 122, 0.12);
+      }
+      .btns {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .controls {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .fieldRow {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 10px;
+      }
+      input,
+      select {
+        border-radius: 10px;
+        border: 1px solid rgba(38, 51, 95, 0.9);
+        background: rgba(10, 14, 28, 0.45);
+        color: var(--text);
+        padding: 10px 12px;
+        font-weight: 700;
+      }
+      input::placeholder {
+        color: rgba(231, 238, 255, 0.45);
+      }
+      .streams {
+        margin-top: 12px;
+        display: grid;
+        gap: 10px;
+      }
+      .stream {
+        padding: 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(38, 51, 95, 0.8);
+        background: rgba(10, 14, 28, 0.35);
+      }
+      .stream .id {
+        font-weight: 900;
+        color: rgba(155, 176, 255, 0.95);
+      }
+      .stream .file {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 6px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .log {
+        height: 310px;
+        overflow: auto;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        font-size: 12px;
+        background: rgba(7, 10, 20, 0.7);
+        border: 1px solid rgba(38, 51, 95, 0.8);
+        border-radius: 12px;
+        padding: 10px;
+        white-space: pre-wrap;
+      }
+      .toast {
+        position: fixed;
+        right: 14px;
+        bottom: 14px;
+        max-width: min(520px, calc(100vw - 28px));
+        padding: 12px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(38, 51, 95, 0.9);
+        background: rgba(10, 14, 28, 0.78);
+        box-shadow: var(--shadow);
+        display: none;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .toast.show {
+        display: flex;
+      }
+      .toast .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        margin-top: 4px;
+        background: var(--warn);
+        flex: 0 0 auto;
+      }
+      .toast.err .dot {
+        background: var(--err);
+      }
+      .toast.ok .dot {
+        background: var(--ok);
+      }
+      .toast .msg {
+        font-weight: 700;
+        font-size: 13px;
+        line-height: 1.35;
+      }
+      .toast .hint {
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      canvas {
+        width: 100% !important;
+        height: 260px !important;
+      }
+      @media (max-width: 980px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        canvas {
+          height: 220px !important;
+        }
+      }
+      @media (max-width: 520px) {
+        .wrap {
+          padding: 14px;
+        }
+        .kpis {
+          grid-template-columns: 1fr;
+        }
+        .brand .name {
+          font-size: 16px;
+        }
+        .log {
+          height: 260px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <div class="brand">
+          <img src="/images/logo.png" alt="Logo" onerror="this.style.display='none'" />
+          <div class="meta">
+            <div class="name">Remote Sync Dashboard</div>
+            <div class="sub">
+              <span id="conn">connecting…</span>
+              <span class="muted"> • </span>
+              <span class="muted">updated</span>
+              <span class="muted" id="updatedAt">—</span>
+            </div>
+          </div>
+        </div>
+        <div class="controls">
+          <button onclick="setApiKey()" style="padding: 8px 10px; font-size: 12px">API Key</button>
+          <div class="badge" id="statusBadge">idle</div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="row">
+            <div class="title">Overall</div>
+            <div class="muted" id="subtitleRight">—</div>
+          </div>
+          <div style="margin-top: 10px" class="progress"><div id="bar"></div></div>
+          <div class="kpis">
+            <div class="kpi"><div class="v" id="pct">0.0%</div><div class="l">Progress</div></div>
+            <div class="kpi"><div class="v" id="spd">0.00</div><div class="l">Speed (now / avg / peak)</div></div>
+            <div class="kpi"><div class="v" id="eta">—</div><div class="l">ETA</div></div>
+          </div>
+          <div class="btns">
+            <button class="btnPrimary" id="btnStart" onclick="control('start')">Start</button>
+            <button id="btnPause" onclick="control('pause')">Pause</button>
+            <button id="btnResume" onclick="control('resume')">Resume</button>
+            <button class="btnDanger" id="btnStop" onclick="control('stop')">Stop</button>
+          </div>
+          <div class="fieldRow">
+            <input id="streamFilter" placeholder="Filter streams (e.g. s1)" style="flex: 1 1 220px" />
+            <select id="viewMode" title="View mode">
+              <option value="compact">Compact</option>
+              <option value="details">Details</option>
+            </select>
+          </div>
+          <div class="streams" id="streams"></div>
+          <div class="muted" style="margin-top: 10px; font-size: 12px" id="currentFile">—</div>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <div class="title">Speed Graph</div>
+            <div class="muted" id="chartHint">MB/s</div>
+          </div>
+          <div style="margin-top: 10px">
+            <canvas id="speedChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 14px">
+        <div class="row">
+          <div class="title">Settings</div>
+          <div class="muted" id="cfgHint">saved to .env</div>
+        </div>
+        <div class="fieldRow">
+          <input id="cfgRemoteHost" placeholder="REMOTE_HOST" style="flex: 1 1 240px" />
+          <input id="cfgRemotePort" placeholder="REMOTE_PORT" inputmode="numeric" style="width: 140px" />
+          <input id="cfgRemoteUser" placeholder="REMOTE_USER" style="width: 180px" />
+        </div>
+        <div class="fieldRow">
+          <input id="cfgSshKeyPath" placeholder="SSH_KEY_PATH" style="flex: 1 1 420px" />
+        </div>
+        <div class="fieldRow">
+          <input id="cfgRemoteBase" placeholder="REMOTE_BASE" style="width: 220px" />
+          <input id="cfgLocalBase" placeholder="LOCAL_BASE" style="flex: 1 1 360px" />
+        </div>
+        <div class="btns">
+          <button class="btnPrimary" id="btnCfgSave" onclick="onSaveConfig()">Save</button>
+          <button id="btnCfgReload" onclick="onReloadConfig()">Reload</button>
+        </div>
+        <div class="muted" style="margin-top: 10px; font-size: 12px">
+          Tip: If you use <b>API_KEY</b>, set it from the top bar first, then reload this page.
+        </div>
+      </div>
+
+      <div class="card" style="margin-top: 14px">
+        <div class="row">
+          <div class="title">Logs</div>
+          <div class="controls">
+            <input id="logSearch" placeholder="Search…" style="width: 180px" />
+            <select id="logLevel">
+              <option value="all">All</option>
+              <option value="error">Error</option>
+              <option value="warn">Warn</option>
+              <option value="info">Info</option>
+            </select>
+            <button onclick="toggleAutoScroll()" style="padding: 8px 10px; font-size: 12px" id="btnAuto">Auto</button>
+            <button onclick="clearLogs()" style="padding: 8px 10px; font-size: 12px">Clear</button>
+          </div>
+        </div>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">
+      <div class="dot" id="toastDot"></div>
+      <div>
+        <div class="msg" id="toastMsg">—</div>
+        <div class="hint" id="toastHint"></div>
+      </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script>
+      const logEl = document.getElementById("log");
+      const statusBadge = document.getElementById("statusBadge");
+      const bar = document.getElementById("bar");
+      const pctEl = document.getElementById("pct");
+      const spdEl = document.getElementById("spd");
+      const etaEl = document.getElementById("eta");
+      const currentFileEl = document.getElementById("currentFile");
+      const streamsEl = document.getElementById("streams");
+      const updatedAtEl = document.getElementById("updatedAt");
+      const subtitleRightEl = document.getElementById("subtitleRight");
+      const connEl = document.getElementById("conn");
+      const streamFilterEl = document.getElementById("streamFilter");
+      const viewModeEl = document.getElementById("viewMode");
+
+      const btnStart = document.getElementById("btnStart");
+      const btnPause = document.getElementById("btnPause");
+      const btnResume = document.getElementById("btnResume");
+      const btnStop = document.getElementById("btnStop");
+
+      const logSearchEl = document.getElementById("logSearch");
+      const logLevelEl = document.getElementById("logLevel");
+      const btnAutoEl = document.getElementById("btnAuto");
+
+      const toastEl = document.getElementById("toast");
+      const toastMsgEl = document.getElementById("toastMsg");
+      const toastHintEl = document.getElementById("toastHint");
+
+      const cfgRemoteHostEl = document.getElementById("cfgRemoteHost");
+      const cfgRemotePortEl = document.getElementById("cfgRemotePort");
+      const cfgRemoteUserEl = document.getElementById("cfgRemoteUser");
+      const cfgSshKeyPathEl = document.getElementById("cfgSshKeyPath");
+      const cfgRemoteBaseEl = document.getElementById("cfgRemoteBase");
+      const cfgLocalBaseEl = document.getElementById("cfgLocalBase");
+      const btnCfgSave = document.getElementById("btnCfgSave");
+      const btnCfgReload = document.getElementById("btnCfgReload");
+      const cfgHintEl = document.getElementById("cfgHint");
+
+      let autoScroll = true;
+      let lastState = null;
+      let actionBusy = false;
+      const logBuffer = [];
+      const LOG_MAX = 1600;
+      let configBusy = false;
+
+      const speedData = [];
+      const labelData = [];
+      const maxPoints = 60;
+
+      const ctx = document.getElementById("speedChart").getContext("2d");
+      const chart = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: labelData,
+          datasets: [
+            {
+              data: speedData,
+              tension: 0.35,
+              borderColor: "#5aa8ff",
+              backgroundColor: "rgba(90,168,255,0.15)",
+              fill: true,
+              pointRadius: 0
+            }
+          ]
+        },
+        options: {
+          animation: false,
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "rgba(231,238,255,0.6)" }, grid: { color: "rgba(38,51,95,0.25)" } },
+            y: { ticks: { color: "rgba(231,238,255,0.6)" }, grid: { color: "rgba(38,51,95,0.25)" } }
+          }
+        }
+      });
+
+      function statusClass(st) {
+        if (st === "running" || st === "done") return "ok";
+        if (st === "retrying" || st === "paused" || st === "stopping") return "warn";
+        if (st === "error") return "err";
+        return "";
+      }
+
+      function fmt(v, d = 2) {
+        const n = Number(v);
+        return Number.isFinite(n) ? n.toFixed(d) : "0.00";
+      }
+
+      function fmtEta(sec) {
+        const n = Number(sec);
+        if (!Number.isFinite(n) || n < 0) return "—";
+        const s = Math.floor(n);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const ss = s % 60;
+        if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+        return `${m}:${String(ss).padStart(2, "0")}`;
+      }
+
+      function fmtBytes(b) {
+        const n = Number(b);
+        if (!Number.isFinite(n) || n < 0) return "—";
+        const units = ["B", "KB", "MB", "GB", "TB"];
+        let v = n;
+        let i = 0;
+        while (v >= 1024 && i < units.length - 1) {
+          v /= 1024;
+          i++;
+        }
+        return `${v.toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
+      }
+
+      function fmtMBps(v) {
+        const n = Number(v);
+        if (!Number.isFinite(n) || n < 0) return "0.00";
+        return n.toFixed(2);
+      }
+
+      function esc(s) {
+        return String(s || "—").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+      }
+
+      function renderStreams(streams) {
+        streamsEl.innerHTML = "";
+        const q = String(streamFilterEl.value || "").trim().toLowerCase();
+        const mode = String(viewModeEl.value || "compact");
+        (streams || [])
+          .filter((s) => {
+            if (!q) return true;
+            const hay = `${s.id} ${s.currentFile || ""}`.toLowerCase();
+            return hay.includes(q);
+          })
+          .forEach((s) => {
+          const div = document.createElement("div");
+          div.className = "stream";
+          const pct = Number.isFinite(s.percent) ? s.percent : 0;
+          const sp = Number.isFinite(s.speedMBps) ? s.speedMBps : 0;
+          const eta = fmtEta(s.etaSeconds);
+          const bytes = fmtBytes(s.transferredBytes);
+          const total = s.inferredTotalBytes ? fmtBytes(s.inferredTotalBytes) : "—";
+          div.innerHTML = `
+            <div class="row">
+              <div class="id">${esc(s.id)}</div>
+              <div class="muted">${fmt(pct, 1)}% • ${fmt(sp, 2)} MB/s • ETA ${eta}</div>
+            </div>
+            <div class="progress" style="margin-top:8px"><div style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>
+            <div class="file">${esc(s.currentFile || "—")}</div>
+            ${
+              mode === "details"
+                ? `<div class="muted" style="margin-top:6px;font-size:12px">Transferred: ${esc(bytes)} • Est. total: ${esc(total)} • Running: ${
+                    s.isRunning ? "yes" : "no"
+                  }</div>`
+                : ``
+            }
+          `;
+          streamsEl.appendChild(div);
+        });
+      }
+
+      function getApiKey() {
+        return localStorage.getItem("API_KEY") || "";
+      }
+
+      function setApiKey() {
+        const cur = getApiKey();
+        const next = window.prompt("API_KEY (leave empty to clear):", cur);
+        if (next == null) return;
+        const v = String(next).trim();
+        if (!v) localStorage.removeItem("API_KEY");
+        else localStorage.setItem("API_KEY", v);
+        window.location.reload();
+      }
+
+      function authHeaders() {
+        const k = getApiKey();
+        return k ? { "x-api-key": k } : {};
+      }
+
+      function showToast(type, msg, hint = "") {
+        toastEl.className = `toast show ${type || ""}`;
+        toastMsgEl.textContent = String(msg || "—");
+        toastHintEl.textContent = String(hint || "");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toastEl.className = "toast";
+        }, 3200);
+      }
+
+      function applyActionButtons(status) {
+        const st = String(status || "idle");
+        const isRunning = st === "running" || st === "retrying";
+        const isPaused = st === "paused";
+        const isStopping = st === "stopping";
+
+        btnStart.disabled = actionBusy || isRunning || isStopping;
+        btnPause.disabled = actionBusy || !isRunning || isStopping;
+        btnResume.disabled = actionBusy || !isPaused || isStopping;
+        btnStop.disabled = actionBusy || (st === "idle" || st === "done" || st === "error") || isStopping;
+      }
+
+      function isSyncBusy() {
+        const st = String(lastState?.status || "idle");
+        return st === "running" || st === "retrying" || st === "paused" || st === "stopping";
+      }
+
+      function applyConfigButtons() {
+        const busy = isSyncBusy();
+        btnCfgSave.disabled = configBusy || busy;
+        btnCfgReload.disabled = configBusy;
+        cfgHintEl.textContent = busy ? "stop sync to edit" : "saved to .env";
+      }
+
+      async function fetchConfig() {
+        try {
+          const res = await fetch(`/api/config`, { headers: { ...authHeaders() } });
+          if (!res.ok) return null;
+          const j = await res.json().catch(() => null);
+          if (!j?.ok) return null;
+          return j.config || null;
+        } catch (_e) {
+          return null;
+        }
+      }
+
+      async function saveConfig(next) {
+        if (configBusy) return;
+        configBusy = true;
+        try {
+          const res = await fetch(`/api/config`, {
+            method: "POST",
+            headers: { "content-type": "application/json", ...authHeaders() },
+            body: JSON.stringify(next || {})
+          });
+          const j = await res.json().catch(() => null);
+          if (!res.ok || !j?.ok) {
+            const err = j?.error || `${res.status} ${res.statusText}`;
+            showToast("err", "Save config failed", String(err || ""));
+            return null;
+          }
+          showToast("ok", "Config saved", "Will be used on next Start.");
+          return j.config || null;
+        } catch (e) {
+          showToast("err", "Save config failed", String(e?.message || e));
+          return null;
+        } finally {
+          configBusy = false;
+        }
+      }
+
+      async function onReloadConfig() {
+        const cfg = await fetchConfig();
+        if (!cfg) {
+          showToast("warn", "Config not available", "Check API_KEY (if enabled) and reload.");
+          return;
+        }
+        cfgRemoteHostEl.value = cfg.REMOTE_HOST || "";
+        cfgRemotePortEl.value = cfg.REMOTE_PORT || "";
+        cfgRemoteUserEl.value = cfg.REMOTE_USER || "";
+        cfgSshKeyPathEl.value = cfg.SSH_KEY_PATH || "";
+        cfgRemoteBaseEl.value = cfg.REMOTE_BASE || "";
+        cfgLocalBaseEl.value = cfg.LOCAL_BASE || "";
+        showToast("ok", "Config loaded");
+      }
+
+      async function onSaveConfig() {
+        if (isSyncBusy()) {
+          showToast("warn", "Stop sync first", "Config changes are blocked while syncing.");
+          return;
+        }
+        const payload = {
+          REMOTE_HOST: String(cfgRemoteHostEl.value || "").trim(),
+          REMOTE_PORT: String(cfgRemotePortEl.value || "").trim(),
+          REMOTE_USER: String(cfgRemoteUserEl.value || "").trim(),
+          SSH_KEY_PATH: String(cfgSshKeyPathEl.value || "").trim(),
+          REMOTE_BASE: String(cfgRemoteBaseEl.value || "").trim(),
+          LOCAL_BASE: String(cfgLocalBaseEl.value || "").trim()
+        };
+        const out = await saveConfig(payload);
+        if (out) {
+          cfgRemoteHostEl.value = out.REMOTE_HOST || payload.REMOTE_HOST;
+          cfgRemotePortEl.value = out.REMOTE_PORT || payload.REMOTE_PORT;
+          cfgRemoteUserEl.value = out.REMOTE_USER || payload.REMOTE_USER;
+          cfgSshKeyPathEl.value = out.SSH_KEY_PATH || payload.SSH_KEY_PATH;
+          cfgRemoteBaseEl.value = out.REMOTE_BASE || payload.REMOTE_BASE;
+          cfgLocalBaseEl.value = out.LOCAL_BASE || payload.LOCAL_BASE;
+        }
+      }
+
+      async function control(action) {
+        if (actionBusy) return;
+        if (action === "stop") {
+          const ok = window.confirm("Stop sync now?");
+          if (!ok) return;
+        }
+        actionBusy = true;
+        applyActionButtons(lastState?.status);
+        try {
+          const res = await fetch(`/api/control/${action}`, {
+            method: "POST",
+            headers: { "content-type": "application/json", ...authHeaders() },
+            body: "{}"
+          });
+          if (!res.ok) {
+            const j = await res.json().catch(() => null);
+            const err = j?.error || `${res.status} ${res.statusText}`;
+            showToast("err", `Control failed: ${action}`, String(err || ""));
+          } else {
+            showToast("ok", `Action sent: ${action}`);
+          }
+        } catch (e) {
+          showToast("err", `Control failed: ${action}`, String(e?.message || e));
+        } finally {
+          actionBusy = false;
+          applyActionButtons(lastState?.status);
+        }
+      }
+
+      const socket = io({
+        transports: ["websocket", "polling"],
+        auth: { apiKey: getApiKey() }
+      });
+      socket.on("connect", () => {
+        connEl.textContent = "connected";
+        showToast("ok", "Connected");
+      });
+      socket.on("disconnect", (reason) => {
+        connEl.textContent = `disconnected (${reason || "unknown"})`;
+        showToast("warn", "Disconnected", reason || "");
+      });
+      socket.on("connect_error", (err) => {
+        connEl.textContent = "connect error";
+        showToast("err", "Socket connect error", String(err?.message || err));
+      });
+      socket.on("state", (st) => {
+        statusBadge.className = `badge ${statusClass(st.status)}`;
+        statusBadge.textContent = st.status || "unknown";
+
+        lastState = st;
+        applyActionButtons(st.status);
+        applyConfigButtons();
+
+        const pct = Number.isFinite(st.progressPct) ? st.progressPct : 0;
+        bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        pctEl.textContent = `${fmt(pct, 1)}%`;
+        const nowSpd = fmtMBps(st.speedMBps);
+        const avgSpd = fmtMBps(st.speedAvgMBps);
+        const peakSpd = fmtMBps(st.speedPeakMBps);
+        spdEl.textContent = `${nowSpd} / ${avgSpd} / ${peakSpd}`;
+        etaEl.textContent = fmtEta(st.etaSeconds);
+        currentFileEl.textContent = st.currentFile || "—";
+        updatedAtEl.textContent = st.updatedAt ? new Date(st.updatedAt).toLocaleTimeString() : "—";
+        subtitleRightEl.textContent = st.lastError ? `Last error: ${String(st.lastError).slice(0, 80)}` : "—";
+
+        renderStreams(st.streams || []);
+
+        speedData.push(Number.isFinite(st.speedMBps) ? st.speedMBps : 0);
+        labelData.push("");
+        if (speedData.length > maxPoints) {
+          speedData.shift();
+          labelData.shift();
+        }
+        chart.update();
+      });
+
+      socket.on("log", (l) => {
+        const ts = l.ts ? new Date(l.ts).toLocaleTimeString() : "";
+        const prefix = l.streamId ? `[${l.streamId}]` : "";
+        const level = String(l.level || "info").toLowerCase();
+        const line = `${ts} ${String(l.level || "info").toUpperCase()} ${prefix} ${l.msg}`;
+        logBuffer.push({ level, line });
+        if (logBuffer.length > LOG_MAX) logBuffer.shift();
+        renderLogs();
+      });
+
+      function renderLogs() {
+        const q = String(logSearchEl.value || "").trim().toLowerCase();
+        const lvl = String(logLevelEl.value || "all");
+        const lines = logBuffer
+          .filter((x) => (lvl === "all" ? true : x.level === lvl))
+          .filter((x) => (q ? x.line.toLowerCase().includes(q) : true))
+          .map((x) => x.line)
+          .join("\n");
+        logEl.textContent = lines + (lines ? "\n" : "");
+        if (autoScroll) logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function clearLogs() {
+        logBuffer.length = 0;
+        renderLogs();
+        showToast("ok", "Logs cleared");
+      }
+
+      function toggleAutoScroll() {
+        autoScroll = !autoScroll;
+        btnAutoEl.textContent = autoScroll ? "Auto" : "Manual";
+        showToast("ok", `Auto-scroll: ${autoScroll ? "on" : "off"}`);
+      }
+
+      logSearchEl.addEventListener("input", () => renderLogs());
+      logLevelEl.addEventListener("change", () => renderLogs());
+      streamFilterEl.addEventListener("input", () => renderStreams(lastState?.streams || []));
+      viewModeEl.addEventListener("change", () => renderStreams(lastState?.streams || []));
+
+      // Initial button state
+      applyActionButtons("idle");
+      applyConfigButtons();
+      btnAutoEl.textContent = "Auto";
+
+      // Initial settings load (best effort)
+      onReloadConfig();
+    </script>
+  </body>
+</html>
+

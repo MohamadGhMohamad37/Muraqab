@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Remote Sync - Settings</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --text: #e7eeff;
+        --muted: rgba(231, 238, 255, 0.7);
+        --ok: #2ee59d;
+        --warn: #ffcc66;
+        --err: #ff5c7a;
+        --line: rgba(38, 51, 95, 0.9);
+        --focus: rgba(90, 168, 255, 0.55);
+        --shadow: 0 10px 34px rgba(0, 0, 0, 0.28);
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+        background: linear-gradient(180deg, #070a14 0%, var(--bg) 60%);
+        color: var(--text);
+      }
+      .wrap {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 18px;
+      }
+      .card {
+        background: rgba(17, 26, 51, 0.82);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 14px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(8px);
+      }
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+      .brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        border: 1px solid rgba(38, 51, 95, 0.8);
+        background: rgba(10, 14, 28, 0.55);
+        object-fit: cover;
+        flex: 0 0 auto;
+      }
+      .brand .name {
+        font-size: 18px;
+        font-weight: 900;
+        letter-spacing: 0.2px;
+        line-height: 1.1;
+      }
+      .brand .sub {
+        font-size: 12px;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .title {
+        font-weight: 900;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .fieldRow {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+        margin-top: 10px;
+      }
+      input {
+        border-radius: 10px;
+        border: 1px solid rgba(38, 51, 95, 0.9);
+        background: rgba(10, 14, 28, 0.45);
+        color: var(--text);
+        padding: 10px 12px;
+        font-weight: 700;
+      }
+      input::placeholder {
+        color: rgba(231, 238, 255, 0.45);
+      }
+      button {
+        cursor: pointer;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: rgba(10, 14, 28, 0.65);
+        color: var(--text);
+        padding: 10px 12px;
+        font-weight: 900;
+      }
+      button:hover {
+        border-color: rgba(90, 168, 255, 0.6);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 2px solid var(--focus);
+        outline-offset: 2px;
+      }
+      .btnPrimary {
+        border-color: rgba(90, 168, 255, 0.65);
+        background: rgba(90, 168, 255, 0.12);
+      }
+      .btnDanger {
+        border-color: rgba(255, 92, 122, 0.55);
+        background: rgba(255, 92, 122, 0.12);
+      }
+      .btns {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-top: 12px;
+      }
+      .toast {
+        position: fixed;
+        right: 14px;
+        bottom: 14px;
+        max-width: min(520px, calc(100vw - 28px));
+        padding: 12px 12px;
+        border-radius: 12px;
+        border: 1px solid rgba(38, 51, 95, 0.9);
+        background: rgba(10, 14, 28, 0.78);
+        box-shadow: var(--shadow);
+        display: none;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .toast.show {
+        display: flex;
+      }
+      .toast .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        margin-top: 4px;
+        background: var(--warn);
+        flex: 0 0 auto;
+      }
+      .toast.err .dot {
+        background: var(--err);
+      }
+      .toast.ok .dot {
+        background: var(--ok);
+      }
+      .toast .msg {
+        font-weight: 800;
+        font-size: 13px;
+        line-height: 1.35;
+      }
+      .toast .hint {
+        margin-top: 2px;
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 700;
+      }
+      @media (max-width: 520px) {
+        .wrap {
+          padding: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <div class="brand">
+          <img src="/images/logo.png" alt="Logo" onerror="this.style.display='none'" />
+          <div>
+            <div class="name">Remote Sync Settings</div>
+            <div class="sub"><span id="conn">connecting…</span><span class="muted"> • </span><span class="muted" id="updatedAt">—</span></div>
+          </div>
+        </div>
+        <div class="btns" style="margin-top: 0">
+          <button onclick="setApiKey()" style="padding: 8px 10px; font-size: 12px">API Key</button>
+          <button onclick="goDashboard()" style="padding: 8px 10px; font-size: 12px">Dashboard</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <div class="title">Connection</div>
+          <div class="muted" id="status">—</div>
+        </div>
+
+        <div class="fieldRow">
+          <input id="REMOTE_HOST" placeholder="REMOTE_HOST" style="flex: 1 1 240px" />
+          <input id="REMOTE_PORT" placeholder="REMOTE_PORT" inputmode="numeric" style="width: 140px" />
+          <input id="REMOTE_USER" placeholder="REMOTE_USER" style="width: 180px" />
+        </div>
+        <div class="fieldRow">
+          <input id="SSH_KEY_PATH" placeholder="SSH_KEY_PATH" style="flex: 1 1 520px" />
+        </div>
+        <div class="fieldRow">
+          <input id="REMOTE_BASE" placeholder="REMOTE_BASE" style="width: 220px" />
+          <input id="LOCAL_BASE" placeholder="LOCAL_BASE" style="flex: 1 1 360px" />
+        </div>
+
+        <div class="fieldRow">
+          <input id="PARALLELISM" placeholder="PARALLELISM (1..16)" inputmode="numeric" style="width: 220px" />
+          <input id="SPEED_EWMA_ALPHA" placeholder="SPEED_EWMA_ALPHA (0..1)" inputmode="decimal" style="width: 260px" />
+        </div>
+
+        <div class="fieldRow">
+          <label class="muted" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="DISCOVER_REMOTE_HOME" />
+            DISCOVER_REMOTE_HOME
+          </label>
+          <label class="muted" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="RSYNC_COMPRESS" />
+            RSYNC_COMPRESS (-z)
+          </label>
+          <label class="muted" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="RSYNC_ACL" />
+            RSYNC_ACL (-A)
+          </label>
+          <label class="muted" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="RSYNC_XATTR" />
+            RSYNC_XATTR (-X)
+          </label>
+          <label class="muted" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="RSYNC_HARDLINKS" />
+            RSYNC_HARDLINKS (-H)
+          </label>
+          <label class="muted" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="RSYNC_INPLACE" />
+            RSYNC_INPLACE (--inplace)
+          </label>
+          <label class="muted" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="SSH_COMPRESSION" />
+            SSH_COMPRESSION
+          </label>
+          <label class="muted" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" id="RSYNC_WHOLE_FILE" />
+            RSYNC_WHOLE_FILE
+          </label>
+        </div>
+
+        <div class="btns">
+          <button class="btnPrimary" id="btnSave" onclick="save()">Save to .env</button>
+          <button id="btnReload" onclick="reload()">Reload</button>
+          <button class="btnDanger" id="btnStop" onclick="control('stop')">Stop</button>
+          <button class="btnPrimary" id="btnStart" onclick="control('start')">Start</button>
+        </div>
+
+        <div class="muted" style="margin-top: 10px; font-size: 12px">
+          Note: Saving is blocked while sync is running. Stop it first, then Save.
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast">
+      <div class="dot"></div>
+      <div>
+        <div class="msg" id="toastMsg">—</div>
+        <div class="hint" id="toastHint"></div>
+      </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+      const connEl = document.getElementById("conn");
+      const updatedAtEl = document.getElementById("updatedAt");
+      const statusEl = document.getElementById("status");
+      const btnSave = document.getElementById("btnSave");
+      const btnReload = document.getElementById("btnReload");
+      const btnStart = document.getElementById("btnStart");
+      const btnStop = document.getElementById("btnStop");
+
+      const toastEl = document.getElementById("toast");
+      const toastMsgEl = document.getElementById("toastMsg");
+      const toastHintEl = document.getElementById("toastHint");
+
+      const fields = [
+        "REMOTE_HOST",
+        "REMOTE_PORT",
+        "REMOTE_USER",
+        "SSH_KEY_PATH",
+        "REMOTE_BASE",
+        "LOCAL_BASE",
+        "PARALLELISM",
+        "DISCOVER_REMOTE_HOME",
+        "RSYNC_COMPRESS",
+        "RSYNC_WHOLE_FILE",
+        "RSYNC_ACL",
+        "RSYNC_XATTR",
+        "RSYNC_HARDLINKS",
+        "RSYNC_INPLACE",
+        "SSH_COMPRESSION",
+        "SPEED_EWMA_ALPHA"
+      ];
+      const els = Object.fromEntries(fields.map((k) => [k, document.getElementById(k)]));
+
+      let lastStatus = "idle";
+      let busy = false;
+
+      function getApiKey() {
+        return localStorage.getItem("API_KEY") || "";
+      }
+
+      function setApiKey() {
+        const cur = getApiKey();
+        const next = window.prompt("API_KEY (leave empty to clear):", cur);
+        if (next == null) return;
+        const v = String(next).trim();
+        if (!v) localStorage.removeItem("API_KEY");
+        else localStorage.setItem("API_KEY", v);
+        window.location.reload();
+      }
+
+      function authHeaders() {
+        const k = getApiKey();
+        return k ? { "x-api-key": k } : {};
+      }
+
+      function showToast(type, msg, hint = "") {
+        toastEl.className = `toast show ${type || ""}`;
+        toastMsgEl.textContent = String(msg || "—");
+        toastHintEl.textContent = String(hint || "");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          toastEl.className = "toast";
+        }, 3200);
+      }
+
+      function isSyncBusy(st) {
+        const s = String(st || "idle");
+        return s === "running" || s === "retrying" || s === "paused" || s === "stopping";
+      }
+
+      function applyButtons() {
+        const syncBusy = isSyncBusy(lastStatus);
+        btnSave.disabled = busy || syncBusy;
+        btnReload.disabled = busy;
+        btnStart.disabled = busy || syncBusy;
+        btnStop.disabled = busy || !syncBusy;
+        statusEl.textContent = syncBusy ? `${lastStatus} (stop to edit)` : lastStatus;
+      }
+
+      async function reload() {
+        busy = true;
+        applyButtons();
+        try {
+          const res = await fetch("/api/config", { headers: { ...authHeaders() } });
+          const j = await res.json().catch(() => null);
+          if (!res.ok || !j?.ok) {
+            const err = j?.error || `${res.status} ${res.statusText}`;
+            showToast("warn", "Config not available", String(err || ""));
+            return;
+          }
+          for (const k of fields) {
+            const el = els[k];
+            if (!el) continue;
+            if (el.type === "checkbox") el.checked = String(j.config?.[k] ?? "false").toLowerCase() === "true";
+            else el.value = j.config?.[k] || "";
+          }
+          showToast("ok", "Config loaded");
+        } catch (e) {
+          showToast("err", "Reload failed", String(e?.message || e));
+        } finally {
+          busy = false;
+          applyButtons();
+        }
+      }
+
+      async function save() {
+        if (isSyncBusy(lastStatus)) {
+          showToast("warn", "Stop sync first", "Saving is blocked while syncing.");
+          return;
+        }
+        const payload = Object.fromEntries(
+          fields
+            .filter((k) => !!els[k])
+            .map((k) => {
+              const el = els[k];
+              if (el.type === "checkbox") return [k, el.checked ? "true" : "false"];
+              return [k, String(el.value || "").trim()];
+            })
+        );
+        busy = true;
+        applyButtons();
+        try {
+          const res = await fetch("/api/config", {
+            method: "POST",
+            headers: { "content-type": "application/json", ...authHeaders() },
+            body: JSON.stringify(payload)
+          });
+          const j = await res.json().catch(() => null);
+          if (!res.ok || !j?.ok) {
+            const err = j?.error || `${res.status} ${res.statusText}`;
+            showToast("err", "Save failed", String(err || ""));
+            return;
+          }
+          showToast("ok", "Saved", "Written to .env");
+        } catch (e) {
+          showToast("err", "Save failed", String(e?.message || e));
+        } finally {
+          busy = false;
+          applyButtons();
+        }
+      }
+
+      async function control(action) {
+        busy = true;
+        applyButtons();
+        try {
+          const res = await fetch(`/api/control/${action}`, { method: "POST", headers: { ...authHeaders(), "content-type": "application/json" }, body: "{}" });
+          const j = await res.json().catch(() => null);
+          if (!res.ok || !j?.ok) {
+            const err = j?.error || `${res.status} ${res.statusText}`;
+            showToast("err", `Control failed: ${action}`, String(err || ""));
+          } else {
+            showToast("ok", `Action sent: ${action}`);
+          }
+        } catch (e) {
+          showToast("err", `Control failed: ${action}`, String(e?.message || e));
+        } finally {
+          busy = false;
+          applyButtons();
+        }
+      }
+
+      function goDashboard() {
+        window.location.href = "/index.html";
+      }
+
+      const socket = io({ transports: ["websocket", "polling"], auth: { apiKey: getApiKey() } });
+      socket.on("connect", () => (connEl.textContent = "connected"));
+      socket.on("disconnect", (reason) => (connEl.textContent = `disconnected (${reason || "unknown"})`));
+      socket.on("connect_error", (err) => (connEl.textContent = `connect error: ${String(err?.message || err)}`));
+      socket.on("state", (st) => {
+        lastStatus = st?.status || "unknown";
+        updatedAtEl.textContent = st?.updatedAt ? new Date(st.updatedAt).toLocaleTimeString() : "—";
+        applyButtons();
+      });
+
+      applyButtons();
+      reload();
+    </script>
+  </body>
+</html>
+
